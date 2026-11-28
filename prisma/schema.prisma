@@ -20,6 +20,33 @@ enum Role {
   CLIENT
 }
 
+enum Province {
+  BUENOS_AIRES
+  CATAMARCA
+  CHACO
+  CHUBUT
+  CABA
+  CORDOBA
+  CORRIENTES
+  ENTRE_RIOS
+  FORMOSA
+  JUJUY
+  LA_PAMPA
+  LA_RIOJA
+  MENDOZA
+  MISIONES
+  NEUQUEN
+  RIO_NEGRO
+  SALTA
+  SAN_JUAN
+  SAN_LUIS
+  SANTA_CRUZ
+  SANTA_FE
+  SANTIAGO_DEL_ESTERO
+  TIERRA_DEL_FUEGO
+  TUCUMAN
+}
+
 enum AuthProvider {
   LOCAL
   GOOGLE
@@ -108,6 +135,8 @@ model Cinema {
   id      String @id @default(uuid())
   name    String
   address String
+  province Province @default(FORMOSA)
+  timeZone String   @default("America/Argentina/Buenos_Aires")
 
   users  User[]
   rooms  Room[]
