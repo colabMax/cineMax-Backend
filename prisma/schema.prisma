@@ -259,7 +259,6 @@ model Order {
   showtime   Showtime @relation(fields: [showtimeId], references: [id])
 
   totalAmount Decimal @db.Decimal(10, 2)
-  currency    String  @default("BRL")
 
   status        OrderStatus   @default(PENDING)
   paymentStatus PaymentStatus @default(PENDING)

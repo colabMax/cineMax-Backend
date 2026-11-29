@@ -22,7 +22,7 @@ Errores comunes: UUID o body inválido `400`; función inexistente `404`; asient
 
 ## `GET /order/:orderId`
 
-Devuelve estado de la orden, estado del pago, importe, moneda, fecha, holds y tickets. Solo el usuario propietario puede consultarla; para otros usuarios/inexistente: `404`.
+Devuelve estado de la orden, estado del pago, importe, fecha, holds y tickets. Solo el usuario propietario puede consultarla; para otros usuarios/inexistente: `404`.
 
 ```powershell
 $token = "<accessToken>"
