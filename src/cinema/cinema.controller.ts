@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseEnumPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Province } from '@prisma/client';
 import { CinemaService } from './cinema.service';
 import { CreateCinemaDto } from './dto/create-cinema.dto';
 import { RolesGuard } from 'src/auth/guards/roles/roles.guard';
@@ -11,15 +21,23 @@ export class CinemaController {
   constructor(private cinemaService: CinemaService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard ,RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SUPER_ADMIN)
   create(@Body() createCinemaDto: CreateCinemaDto) {
     return this.cinemaService.createCinema(createCinemaDto);
   }
 
+  @Get('provinces')
+  getProvincesWithCinemas() {
+    return this.cinemaService.getProvincesWithCinemas();
+  }
+
   @Get()
-  findAll() {
-    return this.cinemaService.getAllCinemas();
+  findAll(
+    @Query('province', new ParseEnumPipe(Province, { optional: true }))
+    province?: Province,
+  ) {
+    return this.cinemaService.getAllCinemas(province);
   }
 
   @Get(':id')

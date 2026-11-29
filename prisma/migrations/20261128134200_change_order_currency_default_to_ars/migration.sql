@@ -1,0 +1,2 @@
+ALTER TABLE "Order"
+ALTER COLUMN "currency" SET DEFAULT 'ARS';

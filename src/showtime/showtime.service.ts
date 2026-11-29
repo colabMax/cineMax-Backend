@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -51,18 +52,20 @@ export class ShowtimeService {
       data: {
         movieId: dto.movieId,
         roomId: dto.roomId,
+        price: dto.price,
         startTime: dto.startTime,
       },
     });
   }
 
   findAll(user: JwtPayload) {
-    const cinemaId = this.accessScopeService.getCinemaId(user);
+    const cinemaId = this.accessScopeService.getCinemaIdForRead(user);
 
     return this.prisma.showtime.findMany({
       where: { ...(cinemaId !== null && { movie: { cinemaId } }) },
       select: {
         id: true,
+        price: true,
         startTime: true,
         createdAt: true,
         movie: {
@@ -80,8 +83,8 @@ export class ShowtimeService {
               select: {
                 id: true,
                 name: true,
-              }
-            }
+              },
+            },
           },
         },
         room: {
@@ -98,16 +101,17 @@ export class ShowtimeService {
     });
   }
 
-  findById(id: string, user: JwtPayload) {
-    const cinemaId = this.accessScopeService.getCinemaId(user);
+  async findById(id: string, user: JwtPayload) {
+    const cinemaId = this.accessScopeService.getCinemaIdForRead(user);
 
-    const showtime = this.prisma.showtime.findUnique({
+    const showtime = await this.prisma.showtime.findFirst({
       where: {
         id,
         ...(cinemaId !== null && { movie: { cinemaId } }),
       },
       select: {
         id: true,
+        price: true,
         startTime: true,
         createdAt: true,
         movie: {
@@ -125,8 +129,8 @@ export class ShowtimeService {
               select: {
                 id: true,
                 name: true,
-              }
-            }
+              },
+            },
           },
         },
         room: {
@@ -149,21 +153,99 @@ export class ShowtimeService {
   async update(id: string, dto: UpdateShowtimeDto, user: JwtPayload) {
     const cinemaId = this.accessScopeService.getCinemaId(user);
 
-    await this.findById(id, user);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Showtime" WHERE "id" = ${id} FOR UPDATE
+      `;
 
-    return this.prisma.showtime.update({
-      where: { id },
-      data: dto,
+      const showtime = await tx.showtime.findFirst({
+        where: {
+          id,
+          ...(cinemaId !== null && { movie: { cinemaId } }),
+        },
+      });
+
+      if (!showtime) {
+        throw new NotFoundException('Showtime no encontrada');
+      }
+
+      const now = new Date();
+      await tx.seatHold.updateMany({
+        where: {
+          showtimeId: id,
+          status: 'PENDING',
+          expiresAt: { lte: now },
+        },
+        data: { status: 'EXPIRED' },
+      });
+
+      const [ticketCount, activeHoldCount] = await Promise.all([
+        tx.ticket.count({ where: { showtimeId: id } }),
+        tx.seatHold.count({
+          where: {
+            showtimeId: id,
+            status: 'PENDING',
+            expiresAt: { gt: now },
+          },
+        }),
+      ]);
+
+      if (ticketCount > 0 || activeHoldCount > 0) {
+        throw new ConflictException(
+          'No se puede modificar una función con tickets o reservas activas',
+        );
+      }
+
+      return tx.showtime.update({
+        where: { id },
+        data: dto,
+      });
     });
   }
 
   async delete(id: string, user: JwtPayload) {
     const cinemaId = this.accessScopeService.getCinemaId(user);
 
-    await this.findById(id, user);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Showtime" WHERE "id" = ${id} FOR UPDATE
+      `;
 
-    return this.prisma.showtime.delete({
-      where: { id },
+      const showtime = await tx.showtime.findFirst({
+        where: {
+          id,
+          ...(cinemaId !== null && { movie: { cinemaId } }),
+        },
+      });
+
+      if (!showtime) {
+        throw new NotFoundException('Showtime no encontrada');
+      }
+
+      const now = new Date();
+      await tx.seatHold.updateMany({
+        where: {
+          showtimeId: id,
+          status: 'PENDING',
+          expiresAt: { lte: now },
+        },
+        data: { status: 'EXPIRED' },
+      });
+
+      const [orderCount, holdCount, ticketCount] = await Promise.all([
+        tx.order.count({ where: { showtimeId: id } }),
+        tx.seatHold.count({ where: { showtimeId: id } }),
+        tx.ticket.count({ where: { showtimeId: id } }),
+      ]);
+
+      if (orderCount > 0 || holdCount > 0 || ticketCount > 0) {
+        throw new ConflictException(
+          'No se puede eliminar una función con historial de compras, reservas o tickets',
+        );
+      }
+
+      await tx.showtime.delete({ where: { id } });
+      return showtime;
     });
   }
 }

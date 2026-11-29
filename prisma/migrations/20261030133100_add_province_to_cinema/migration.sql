@@ -1,0 +1,32 @@
+CREATE TYPE "Province" AS ENUM (
+  'BUENOS_AIRES',
+  'CATAMARCA',
+  'CHACO',
+  'CHUBUT',
+  'CABA',
+  'CORDOBA',
+  'CORRIENTES',
+  'ENTRE_RIOS',
+  'FORMOSA',
+  'JUJUY',
+  'LA_PAMPA',
+  'LA_RIOJA',
+  'MENDOZA',
+  'MISIONES',
+  'NEUQUEN',
+  'RIO_NEGRO',
+  'SALTA',
+  'SAN_JUAN',
+  'SAN_LUIS',
+  'SANTA_CRUZ',
+  'SANTA_FE',
+  'SANTIAGO_DEL_ESTERO',
+  'TIERRA_DEL_FUEGO',
+  'TUCUMAN'
+);
+
+ALTER TABLE "Cinema"
+ADD COLUMN "province" "Province" NOT NULL DEFAULT 'FORMOSA';
+
+ALTER TABLE "Cinema"
+ADD COLUMN "timeZone" TEXT NOT NULL DEFAULT 'America/Argentina/Buenos_Aires';
