@@ -265,6 +265,8 @@ model Order {
 
   externalReference String  @unique
   paymentId         String? @unique
+  preferenceId      String? @unique
+  checkoutUrl       String?
 
   seatHolds SeatHold[]
   tickets   Ticket[]

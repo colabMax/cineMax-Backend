@@ -42,7 +42,13 @@ describe('OrderService', () => {
   };
   const prisma = {
     $transaction: jest.fn(),
+    order: {
+      findFirst:
+        jest.fn<(args: Prisma.OrderFindFirstArgs) => Promise<unknown>>(),
+    },
   };
+  let queriedOrderWhere: Prisma.OrderWhereInput | undefined;
+  let queriedOrderSelect: Prisma.OrderSelect | undefined;
   const client: JwtPayload = {
     sub: 'client-id',
     email: 'client@example.com',
@@ -57,7 +63,10 @@ describe('OrderService', () => {
   beforeEach(async () => {
     jest.useFakeTimers().setSystemTime(now);
     jest.clearAllMocks();
+    queriedOrderWhere = undefined;
+    queriedOrderSelect = undefined;
     tx.$queryRaw.mockResolvedValue([{ id: 'locked' }]);
+    prisma.order.findFirst.mockResolvedValue(null);
     tx.showtime.findUnique.mockResolvedValue({
       id: 'showtime-id',
       roomId: 'room-id',
@@ -91,6 +100,46 @@ describe('OrderService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('returns only the authenticated client order and its tickets', async () => {
+    const order = {
+      id: 'order-id',
+      status: 'PAID',
+      tickets: [{ id: 'ticket-id', code: '23456789ABCD' }],
+    };
+    prisma.order.findFirst.mockImplementation(
+      (args: Prisma.OrderFindFirstArgs) => {
+        queriedOrderWhere = args.where;
+        queriedOrderSelect = args.select;
+        return Promise.resolve(order);
+      },
+    );
+
+    await expect(service.findById('order-id', client)).resolves.toEqual(order);
+    expect(queriedOrderWhere).toEqual({ id: 'order-id', userId: client.sub });
+    expect(queriedOrderSelect).toMatchObject({
+      status: true,
+      paymentStatus: true,
+      tickets: { select: { code: true } },
+    });
+  });
+
+  it('does not reveal orders belonging to another user', async () => {
+    prisma.order.findFirst.mockImplementation(
+      (args: Prisma.OrderFindFirstArgs) => {
+        queriedOrderWhere = args.where;
+        return Promise.resolve(null);
+      },
+    );
+
+    await expect(service.findById('foreign-order-id', client)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(queriedOrderWhere).toEqual({
+      id: 'foreign-order-id',
+      userId: client.sub,
+    });
   });
 
   it('creates an order and ten-minute holds using the backend showtime price', async () => {

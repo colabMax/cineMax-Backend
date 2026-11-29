@@ -2,6 +2,8 @@
 
 Las órdenes y checkout son solo para `CLIENT` autenticado. Envía `Authorization: Bearer <accessToken>`. El flujo es reservar asientos → crear checkout → esperar la notificación de Mercado Pago.
 
+La integración opera solo en Argentina: Mercado Pago recibe `ARS` (pesos argentinos) y el webhook rechaza pagos en otra moneda. La orden guarda el importe calculado desde el precio de la función; no almacena un campo de moneda.
+
 ## `POST /order`
 
 Crea una orden pendiente y mantiene temporalmente los asientos. Se aceptan entre 1 y 6 IDs de asiento distintos:
@@ -48,7 +50,7 @@ Respuesta:
 }
 ```
 
-Repetir la solicitud reutiliza la preferencia ya guardada. Si venció la reserva: `409`, hay que crear una nueva orden. Variables requeridas por el cliente: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_URL`, `FRONTEND_URL`. Para credenciales `TEST-`, se devuelve la URL sandbox de Mercado Pago. `FRONTEND_URL` recibe los back URLs `/checkout/success`, `/checkout/pending`, `/checkout/failure`.
+Repetir la solicitud reutiliza la preferencia ya guardada. Si venció la reserva: `409`, hay que crear una nueva orden. Variables requeridas por el cliente: `MP_ACCESS_TOKEN`, `MP_ENVIRONMENT` (`test` o `production`), `MP_WEBHOOK_URL`, `FRONTEND_URL`. En entorno `test`, se devuelve `sandbox_init_point` y no se prellena el email del pagador para usar la identidad de la cuenta compradora de prueba; en `production`, se devuelve `init_point` y se prellena con el email del cliente. La selección del entorno es explícita y no depende del prefijo del token. `FRONTEND_URL` recibe los back URLs `/checkout/success`, `/checkout/pending`, `/checkout/failure`.
 
 ## `POST /payments/mercado-pago/webhook`
 

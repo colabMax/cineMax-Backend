@@ -16,6 +16,46 @@ const HOLD_DURATION_MS = 10 * 60 * 1000;
 export class OrderService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findById(orderId: string, user: JwtPayload) {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        id: orderId,
+        userId: user.sub,
+      },
+      select: {
+        id: true,
+        status: true,
+        paymentStatus: true,
+        totalAmount: true,
+        createdAt: true,
+        seatHolds: {
+          select: {
+            id: true,
+            seatId: true,
+            price: true,
+            status: true,
+            expiresAt: true,
+          },
+        },
+        tickets: {
+          select: {
+            id: true,
+            seatId: true,
+            code: true,
+            status: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order no encontrada');
+    }
+
+    return order;
+  }
+
   async create(dto: CreateOrderDto, user: JwtPayload) {
     if (
       dto.seatIds.length < 1 ||
