@@ -42,4 +42,18 @@ curl.exe -X PATCH "http://localhost:3000/user/$userId/cinema-admin" -H "Authoriz
 
 El servicio devuelve `email`, `name`, `role` y `cinemaId`. Usuario inexistente o administrador ya asignado: `409`; cine inexistente: `404`.
 
+## `PATCH /user/:userId/cinema-operator`
+
+Requiere `SUPER_ADMIN` o `ADMIN_CINEMA`. Asigna un usuario `CLIENT` como `OPERATOR` del cine indicado; también permite reasignar un `OPERATOR` existente. El `ADMIN_CINEMA` solo puede asignar o reasignar operadores a su propio cine; `SUPER_ADMIN` puede seleccionar cualquier cine. No modifica usuarios `ADMIN_CINEMA` ni `SUPER_ADMIN`.
+
+```json
+{ "cinemaId": "11111111-1111-4111-8111-111111111111" }
+```
+
+```powershell
+curl.exe -X PATCH "http://localhost:3000/user/$userId/cinema-operator" -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"cinemaId":"11111111-1111-4111-8111-111111111111"}'
+```
+
+La respuesta contiene `id`, `email`, `name`, `role` y `cinemaId`. El servidor valida el rol y cine actuales del administrador. El operador debe iniciar sesión nuevamente para recibir un token con el rol y cine actualizados.
+
 No hay rutas públicas para actualizar perfil, contraseña, rol arbitrario o eliminar usuarios.

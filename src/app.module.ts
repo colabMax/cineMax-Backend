@@ -14,6 +14,7 @@ import { MovieModule } from './movie/movie.module';
 import { ShowtimeModule } from './showtime/showtime.module';
 import { OrderModule } from './order/order.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { TicketModule } from './ticket/ticket.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { CatalogModule } from './catalog/catalog.module';
     ShowtimeModule,
     OrderModule,
     CatalogModule,
+    TicketModule,
   ],
   controllers: [AppController],
   providers: [AppService, EmailVerificationService],
